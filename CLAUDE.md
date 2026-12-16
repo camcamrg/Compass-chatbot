@@ -45,8 +45,8 @@ Department of Labor **O\*NET** data. Read this before changing code.
   Fonts: Plus Jakarta Sans (headings/actions, 600), Lexend (body/chat, 400/500).
 - Use terracotta (`primary`) **sparingly** — send button, active quick-reply
   pills, key CTAs. Ochre (`secondary`) always uses dark text (white on ochre
-  fails contrast). Known caveat: white on light-mode terracotta is ~3.64:1 (AA
-  for large/bold text only) — see ADR-0007.
+  fails contrast). Light-mode terracotta is `#B35437` so white text meets AA
+  (4.95:1) — see ADR-0007.
 - In Server Components, reference tokens as CSS-variable strings
   (`theme.vars.palette.…`); function-form `sx` can't cross the server/client line.
 

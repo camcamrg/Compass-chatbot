@@ -185,7 +185,7 @@ visible in the product. `O*NET®` is used as an adjective. ADR-0006.
 - Embeddings vs. structured SQL retrieval for "match" and "similar" — to be
   decided when the vertical slice is built (will get its own ADR).
 - Design system — **defined** (ADR-0007): warm palette, Plus Jakarta Sans +
-  Lexend, light/dark via CSS variables. Tokens in `src/theme/palette.ts`. Open
-  sub-item: resolve the light-mode terracotta contrast caveat (ADR-0007).
+  Lexend, light/dark via CSS variables. Tokens in `src/theme/palette.ts`. All
+  text pairs meet WCAG AA (light terracotta deepened to `#B35437`).
 - Model selection on OpenRouter — to be decided with a cost/quality ADR.
 ```

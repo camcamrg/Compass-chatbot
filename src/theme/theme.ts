@@ -13,9 +13,9 @@ import { light, dark, radii } from "./palette";
  * - `palette.chat.*` carries the chat-surface colours that don't map to a
  *   standard MUI slot (user/bot bubbles and their borders).
  *
- * Accessibility note: white-on-terracotta in LIGHT mode is ~3.64:1, which meets
- * WCAG AA only for large/bold text. Keep contained terracotta CTAs to large,
- * bold labels, or deepen the shade — tracked with the owner.
+ * Accessibility: light-mode terracotta is #B35437 so white text reaches 4.95:1
+ * (WCAG AA for normal text). Ochre uses dark text (white on ochre fails); in
+ * dark mode terracotta/gold use dark text (AAA). See ADR-0007.
  */
 
 interface ChatPalette {

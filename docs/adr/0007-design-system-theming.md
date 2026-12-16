@@ -53,11 +53,11 @@ would replace the component library we already chose (ADR-0005) for no gain here
   token edit; bubble colours are first-class tokens that switch per scheme.
 - Good: verified rendering in both schemes (screenshots) and in the built CSS
   (both light and dark `--mui-palette-chat-*` variables emitted).
-- Bad / cost: **contrast caveat** — white text on the LIGHT-mode terracotta
-  (`#C86D51`) is ~3.64:1, which meets WCAG AA only for large/bold text, not normal
-  body text. Mitigations: keep contained terracotta CTAs large and bold, or deepen
-  the shade for contained buttons. (Dark-mode terracotta uses dark text at
-  6.59:1 — AAA. Ochre always uses dark text; white on ochre fails at 2.42:1.)
+- Bad / cost: the owner's original light terracotta (`#C86D51`) gave white text
+  only ~3.64:1 (AA for large/bold text only). **Resolved 2026-12-16:** the owner
+  deepened light-mode terracotta to **`#B35437`**, where white text is 4.95:1 —
+  WCAG AA for normal text. (Dark-mode terracotta uses dark text at 6.59:1 — AAA.
+  Ochre always uses dark text; white on ochre fails at 2.42:1.)
 - Bad / cost: custom palette tokens require TypeScript module augmentation and the
   `theme.vars` indirection in Server Components — a small amount of ceremony.
 - Bad / cost: `media` selector means no manual light/dark toggle yet (accepted
@@ -69,6 +69,7 @@ would replace the component library we already chose (ADR-0005) for no gain here
   both schemes (verified via browser screenshots, light and dark).
 - Design tokens exist only in `src/theme/*`; components reference theme tokens,
   not raw hex. Verified by review.
-- A contrast check (`scripts`/manual, recorded here) covers the key foreground/
-  background pairs; the single sub-AA pair is documented above with mitigations.
+- A contrast check (manual, recorded here) covers the key foreground/background
+  pairs; after deepening light terracotta to `#B35437`, all text pairs meet WCAG
+  AA for normal text.
 ```

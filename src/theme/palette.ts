@@ -20,7 +20,7 @@ export const light = {
   userBubbleText: "#FFFFFF",
   ink: "#26231F", // Primary ink — warm charcoal
   muted: "#6E685F", // Muted / meta text — warm taupe
-  accent: "#C86D51", // Primary accent — warm terracotta
+  accent: "#B35437", // Primary accent — warm terracotta (deepened for AA: white text 4.95:1)
   accentSecondary: "#D99B26", // Secondary accent — warm ochre
 } as const;
 
