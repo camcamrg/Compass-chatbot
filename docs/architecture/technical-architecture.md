@@ -184,7 +184,8 @@ visible in the product. `O*NET®` is used as an adjective. ADR-0006.
 - Exact O\*NET 31.1 table list, headers, and row counts — verify at loader build.
 - Embeddings vs. structured SQL retrieval for "match" and "similar" — to be
   decided when the vertical slice is built (will get its own ADR).
-- Design system (palette, typography, layout) — owner-defined; theme tokens live
-  in `src/theme/theme.ts`.
+- Design system — **defined** (ADR-0007): warm palette, Plus Jakarta Sans +
+  Lexend, light/dark via CSS variables. Tokens in `src/theme/palette.ts`. Open
+  sub-item: resolve the light-mode terracotta contrast caveat (ADR-0007).
 - Model selection on OpenRouter — to be decided with a cost/quality ADR.
 ```

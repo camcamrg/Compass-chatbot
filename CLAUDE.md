@@ -35,12 +35,20 @@ Department of Labor **O\*NET** data. Read this before changing code.
    generation (the OpenRouter call). Presentation (`src/app`, `src/components`)
    does not talk to the database directly.
 
-## Design system
+## Design system (defined — ADR-0007)
 
-- Palette, typography, and layout are **owner-defined** and not yet decided.
-- The theme is the single source of design tokens: `src/theme/theme.ts`
-  (currently a clearly-marked PLACEHOLDER). Do not invent a visual identity or
-  hard-code colours/fonts elsewhere — wait for the owner, then change the theme.
+- The "warm coach" design system is owner-defined and lives in the MUI theme.
+  Tokens are in `src/theme/palette.ts`; the theme maps them in `src/theme/theme.ts`.
+  **Never hard-code colours, fonts, or radii in components** — read theme tokens
+  (`theme.vars.palette.*`, `radii`), and change the design only in `src/theme/*`.
+- Light + dark follow the OS via CSS variables (`colorSchemeSelector: "media"`).
+  Fonts: Plus Jakarta Sans (headings/actions, 600), Lexend (body/chat, 400/500).
+- Use terracotta (`primary`) **sparingly** — send button, active quick-reply
+  pills, key CTAs. Ochre (`secondary`) always uses dark text (white on ochre
+  fails contrast). Known caveat: white on light-mode terracotta is ~3.64:1 (AA
+  for large/bold text only) — see ADR-0007.
+- In Server Components, reference tokens as CSS-variable strings
+  (`theme.vars.palette.…`); function-form `sx` can't cross the server/client line.
 
 ## Quality bar (for real feature code, not the scaffold)
 
