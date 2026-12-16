@@ -1,0 +1,66 @@
+import { describe, it, expect, vi } from "vitest";
+import { coach } from "./coach";
+import type { Occupation } from "@/lib/onet/retrieve";
+import type { ChatMessage } from "@/lib/ai/openrouter";
+
+const SOFTWARE_DEV: Occupation = {
+  onetSocCode: "15-1252.00",
+  title: "Software Developers",
+  description: "Design, develop, and test applications and systems software.",
+};
+
+// Behaviour (Gherkin):
+//   Feature: Grounded coaching answers (Closed RAG)
+describe("coach — grounded coaching engine", () => {
+  // Scenario: a matching occupation is found
+  //   Given retrieval returns an occupation
+  //   When the user asks about it
+  //   Then the answer is grounded, cites that occupation, and the model is fed the record
+  it("grounds and cites when an occupation is retrieved", async () => {
+    const retrieve = vi.fn().mockResolvedValue([SOFTWARE_DEV]);
+    const generate = vi.fn().mockResolvedValue("Software Developers build software.");
+
+    const result = await coach("what does a software developer do?", { retrieve, generate });
+
+    expect(result.grounded).toBe(true);
+    expect(result.citations).toEqual([
+      { onetSocCode: "15-1252.00", title: "Software Developers" },
+    ]);
+    expect(generate).toHaveBeenCalledOnce();
+
+    const sentMessages = generate.mock.calls[0][0] as ChatMessage[];
+    const userContent = sentMessages.find((m) => m.role === "user")?.content ?? "";
+    expect(userContent).toContain("15-1252.00");
+    expect(userContent).toContain("Software Developers");
+    expect(userContent).toContain("Design, develop, and test");
+  });
+
+  // Scenario: no occupation matches
+  //   Given retrieval returns nothing
+  //   When the user asks something
+  //   Then the engine does NOT call the model (no invented facts) and is not grounded
+  it("does not call the model when nothing is retrieved", async () => {
+    const retrieve = vi.fn().mockResolvedValue([]);
+    const generate = vi.fn();
+
+    const result = await coach("qwertyuiop nonsense", { retrieve, generate });
+
+    expect(result.grounded).toBe(false);
+    expect(result.citations).toEqual([]);
+    expect(generate).not.toHaveBeenCalled();
+  });
+
+  // Scenario: empty input
+  //   Given an empty message
+  //   Then neither retrieval nor the model is called
+  it("handles an empty message without hitting retrieval or the model", async () => {
+    const retrieve = vi.fn();
+    const generate = vi.fn();
+
+    const result = await coach("   ", { retrieve, generate });
+
+    expect(result.grounded).toBe(false);
+    expect(retrieve).not.toHaveBeenCalled();
+    expect(generate).not.toHaveBeenCalled();
+  });
+});

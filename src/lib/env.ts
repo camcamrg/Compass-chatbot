@@ -44,5 +44,10 @@ export function serverEnv() {
       process.env.SUPABASE_SERVICE_ROLE_KEY,
     ),
     openRouterApiKey: required("OPENROUTER_API_KEY", process.env.OPENROUTER_API_KEY),
+    // Model is configurable without code changes. Pick any model slug from
+    // https://openrouter.ai/models. Default is a low-cost, capable option.
+    openRouterModel: process.env.OPENROUTER_MODEL?.trim() || "anthropic/claude-3.5-haiku",
+    openRouterBaseUrl:
+      process.env.OPENROUTER_BASE_URL?.trim() || "https://openrouter.ai/api/v1",
   } as const;
 }

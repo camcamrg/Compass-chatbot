@@ -84,15 +84,18 @@ Compass-chatbot/
 ├── src/
 │   ├── app/              Presentation + routing (App Router)
 │   │   ├── layout.tsx    Root layout: MUI cache + theme providers
-│   │   ├── page.tsx      Landing (placeholder) + O*NET attribution
-│   │   └── api/          (future) server route handlers
-│   ├── components/       (future) presentation components
-│   ├── theme/            Design system — theme.ts is the single source
-│   │                     of palette/type tokens (currently PLACEHOLDER)
+│   │   ├── page.tsx      Home / chat screen
+│   │   └── api/chat/     POST route: one grounded, cited coaching turn
+│   ├── components/       Presentation (layout, home, chat)
+│   ├── theme/            Design system — palette.ts + theme.ts hold the tokens
 │   └── lib/
 │       ├── env.ts        Central env access; server secrets guarded
 │       ├── supabase/     Data-source client (server-only)
-│       └── onet/         O*NET retrieval layer (grounding)
+│       ├── onet/         O*NET retrieval layer (grounding)
+│       ├── ai/           OpenRouter client (server-only)
+│       └── engine/       Closed-RAG coach (pure, dependency-injected) + tests
+├── db/migrations/        SQL schema (run in Supabase)
+├── scripts/              load-onet.mjs — O*NET bulk loader
 ├── docs/
 │   ├── product/          Vision, scope, epics, backlog
 │   ├── architecture/     This document
@@ -139,6 +142,13 @@ Per-message flow, server-side:
 
 Grounding is enforced by construction (step 5 is the only place generation
 happens, and it is fed only retrieved data), not by trusting the model. ADR-0002.
+
+**Implemented in the first slice** (ADR-0008): `src/lib/engine/coach.ts` is this
+flow, pure and dependency-injected (so it is unit-tested without a DB or model);
+`src/lib/onet/retrieve.ts` is step 3 (Postgres text search); `src/lib/ai/openrouter.ts`
+is step 5; `src/app/api/chat/route.ts` wires them. The slice answers "explore a
+career" from Occupation Data; it needs a Supabase project and an OpenRouter key to
+run live (see `docs/setup/vertical-slice-setup.md`).
 
 ---
 

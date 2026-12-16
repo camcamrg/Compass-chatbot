@@ -9,11 +9,13 @@ interface ComposerProps {
   onChange: (value: string) => void;
   onSend: () => void;
   inputRef?: RefObject<HTMLInputElement | null>;
+  /** True while a reply is in flight — blocks sending. */
+  busy?: boolean;
 }
 
 /** Message input. Enter sends; the send button is the primary (terracotta) CTA. */
-export default function Composer({ value, onChange, onSend, inputRef }: ComposerProps) {
-  const canSend = value.trim().length > 0;
+export default function Composer({ value, onChange, onSend, inputRef, busy = false }: ComposerProps) {
+  const canSend = value.trim().length > 0 && !busy;
 
   function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Enter" && !e.shiftKey) {

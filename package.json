@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "load:onet": "node --env-file=.env.local scripts/load-onet.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -15,17 +17,20 @@
     "@mui/material": "^9.6.0",
     "@mui/material-nextjs": "^9.6.0",
     "@supabase/supabase-js": "^2.120.1",
+    "adm-zip": "^0.6.1",
     "next": "16.5.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1"
   },
   "devDependencies": {
-    "@types/node": "^20",
+    "@types/adm-zip": "^0.5.8",
+    "@types/node": "^26.6.12",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.2",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

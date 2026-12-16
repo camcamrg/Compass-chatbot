@@ -17,5 +17,6 @@ two), Decision Outcome with consequences (including the costs), and Confirmation
 | [0005](0005-nextjs-mui-supabase-vercel-stack.md) | Next.js + MUI + Supabase + Vercel, layered | Accepted |
 | [0006](0006-onet-attribution-cc-by.md) | Ship O\*NET CC BY 4.0 attribution in-product | Accepted |
 | [0007](0007-design-system-theming.md) | Design system in the MUI theme (light + dark via CSS variables) | Accepted |
+| [0008](0008-slice-occupation-retrieval.md) | First slice — "Explore a career" via Postgres text search | Accepted |
 
 New records: copy [`0000-template.md`](0000-template.md) and take the next number.
