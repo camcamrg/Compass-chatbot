@@ -1,0 +1,11 @@
+/*
+ * Minimal global baseline only.
+ *
+ * Visual resets, colours and typography are owned by the MUI theme
+ * (src/theme/theme.ts) + <CssBaseline>, so this file deliberately stays
+ * almost empty. Add true global, framework-agnostic rules here only.
+ * The design system is defined later; see docs/backlog.
+ */
+html {
+  height: 100%;
+}
