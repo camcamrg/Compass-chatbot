@@ -26,8 +26,9 @@ function toOccupation(r: OccupationRow): Occupation {
 /**
  * Find occupations relevant to a free-text query (ADR-0008).
  *
- * Ranks occupations via the `search_occupations` SQL function (migration 0002),
- * then enriches each with a sample of its tasks (migration 0003). Semantic
+ * Ranks occupations via the `search_occupations` SQL function (migrations 0002
+ * and 0004 — relevance-ranked, natural-language), then enriches each with a
+ * sample of its tasks (migration 0003). Semantic
  * retrieval is a later improvement; the engine only depends on this function's
  * shape, so that swap won't touch the engine or UI.
  */
