@@ -35,6 +35,25 @@ describe("coach — grounded coaching engine", () => {
     expect(userContent).toContain("Design, develop, and test");
   });
 
+  // Scenario: tasks are available
+  //   Given a retrieved occupation with tasks
+  //   Then the tasks are included in the grounded context
+  it("includes tasks in the context when present", async () => {
+    const withTasks: Occupation = {
+      ...SOFTWARE_DEV,
+      tasks: ["Write and test code", "Review pull requests"],
+    };
+    const retrieve = vi.fn().mockResolvedValue([withTasks]);
+    const generate = vi.fn().mockResolvedValue("ok");
+
+    await coach("what does a software developer do?", { retrieve, generate });
+
+    const sentMessages = generate.mock.calls[0][0] as ChatMessage[];
+    const userContent = sentMessages.find((m) => m.role === "user")?.content ?? "";
+    expect(userContent).toContain("Key tasks:");
+    expect(userContent).toContain("Write and test code");
+  });
+
   // Scenario: no occupation matches
   //   Given retrieval returns nothing
   //   When the user asks something

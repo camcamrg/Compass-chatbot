@@ -1,12 +1,12 @@
-// Load O*NET Occupation Data into Supabase (ADR-0001, ADR-0008).
+// Load O*NET data into Supabase (ADR-0001, ADR-0008).
 //
-// Run (after creating the table with db/migrations/0001_occupation.sql and
-// filling .env.local):
+// Run (after creating the tables with db/migrations/*.sql and filling .env.local):
 //
 //   npm run load:onet
 //
-// It downloads the O*NET 31.1 text database, extracts "Occupation Data.txt",
-// verifies the header, and upserts rows via the service-role key. Idempotent.
+// Downloads the O*NET 31.1 text database once, then loads each table it knows
+// about. Idempotent (upserts). Verifies each file's header before loading, so a
+// changed release format fails loudly instead of loading garbage.
 //
 // Source: O*NET 31.1 Database, USDOL/ETA, CC BY 4.0 (see ADR-0006).
 
@@ -19,11 +19,10 @@ const DB_URL =
   process.env.ONET_DB_URL?.trim() ||
   "https://www.onetcenter.org/dl_files/database/db_31_1_text.zip";
 
-const EXPECTED = ["O*NET-SOC Code", "Title", "Description"];
 const BATCH = 500;
 
 function die(msg) {
-  console.error(`\n✗ ${msg}\n`);
+  console.error(`\n\u2717 ${msg}\n`);
   process.exit(1);
 }
 
@@ -34,8 +33,53 @@ if (!SUPABASE_URL || !SERVICE_KEY) {
   );
 }
 
+// Read a tab-delimited O*NET file from the zip, verify its header, and return
+// its data rows mapped by `mapRow` (which receives a column accessor).
+function parseFile(zip, fileName, expectedCols) {
+  const entry = zip
+    .getEntries()
+    .find((e) => e.entryName.replace(/\\/g, "/").endsWith(fileName));
+  if (!entry) die(`Could not find "${fileName}" inside the downloaded zip.`);
+
+  const lines = entry.getData().toString("utf8").split(/\r?\n/).filter((l) => l.length > 0);
+  const header = lines[0].split("\t");
+  const idx = Object.fromEntries(expectedCols.map((c) => [c, header.indexOf(c)]));
+  const missing = expectedCols.filter((c) => idx[c] === -1);
+  if (missing.length) {
+    die(
+      `"${fileName}" has an unexpected format. Missing column(s): ${missing.join(", ")}.\n` +
+        `  Header was: ${header.join(" | ")}`,
+    );
+  }
+  const rows = lines.slice(1).map((line) => {
+    const cols = line.split("\t");
+    return (name) => cols[idx[name]]?.trim();
+  });
+  return rows;
+}
+
+async function upsert(supabase, table, rows, conflict) {
+  let done = 0;
+  for (let i = 0; i < rows.length; i += BATCH) {
+    const chunk = rows.slice(i, i + BATCH);
+    const { error } = await supabase.from(table).upsert(chunk, { onConflict: conflict });
+    if (error) {
+      if (/does not exist|Could not find the table/i.test(error.message)) {
+        die(
+          `Table \`${table}\` not found. Run the migrations in db/migrations/ ` +
+            `(Supabase SQL editor) first, then re-run this.`,
+        );
+      }
+      die(`Upsert into ${table} failed at row ${i}: ${error.message}`);
+    }
+    done += chunk.length;
+    process.stdout.write(`\r  ${table}: ${done}/${rows.length}`);
+  }
+  console.log(`\n  \u2713 ${table}: ${done}`);
+}
+
 async function main() {
-  console.log(`→ Downloading O*NET database:\n  ${DB_URL}`);
+  console.log(`\u2192 Downloading O*NET database:\n  ${DB_URL}`);
   const res = await fetch(DB_URL);
   if (!res.ok) {
     die(
@@ -47,60 +91,36 @@ async function main() {
   console.log(`  got ${(buf.length / 1e6).toFixed(1)} MB`);
 
   const zip = new AdmZip(buf);
-  const entry = zip
-    .getEntries()
-    .find((e) => e.entryName.replace(/\\/g, "/").endsWith("Occupation Data.txt"));
-  if (!entry) die('Could not find "Occupation Data.txt" inside the downloaded zip.');
+  const supabase = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
 
-  const text = entry.getData().toString("utf8");
-  const lines = text.split(/\r?\n/).filter((l) => l.length > 0);
-  const header = lines[0].split("\t");
-
-  // Verify the header (fail loudly rather than load garbage — ADR-0001).
-  const idx = Object.fromEntries(EXPECTED.map((c) => [c, header.indexOf(c)]));
-  const missing = EXPECTED.filter((c) => idx[c] === -1);
-  if (missing.length) {
-    die(
-      `Unexpected file format. Missing column(s): ${missing.join(", ")}.\n` +
-        `  Header was: ${header.join(" | ")}`,
-    );
+  // Occupations
+  {
+    const rows = parseFile(zip, "Occupation Data.txt", ["O*NET-SOC Code", "Title", "Description"])
+      .map((c) => ({
+        onet_soc_code: c("O*NET-SOC Code"),
+        title: c("Title"),
+        description: c("Description"),
+      }))
+      .filter((r) => r.onet_soc_code && r.title);
+    console.log(`\u2192 Occupations: ${rows.length}`);
+    await upsert(supabase, "occupation", rows, "onet_soc_code");
   }
 
-  const rows = lines.slice(1).map((line) => {
-    const cols = line.split("\t");
-    return {
-      onet_soc_code: cols[idx["O*NET-SOC Code"]]?.trim(),
-      title: cols[idx["Title"]]?.trim(),
-      description: cols[idx["Description"]]?.trim(),
-    };
-  }).filter((r) => r.onet_soc_code && r.title);
-
-  console.log(`→ Parsed ${rows.length} occupations. Upserting to Supabase…`);
-
-  const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
-    auth: { persistSession: false },
-  });
-
-  let done = 0;
-  for (let i = 0; i < rows.length; i += BATCH) {
-    const chunk = rows.slice(i, i + BATCH);
-    const { error } = await supabase
-      .from("occupation")
-      .upsert(chunk, { onConflict: "onet_soc_code" });
-    if (error) {
-      if (/relation .*occupation.* does not exist|Could not find the table/i.test(error.message)) {
-        die(
-          "Table `occupation` not found. Run db/migrations/0001_occupation.sql " +
-            "in the Supabase SQL editor first, then re-run this.",
-        );
-      }
-      die(`Upsert failed at row ${i}: ${error.message}`);
-    }
-    done += chunk.length;
-    process.stdout.write(`\r  ${done}/${rows.length}`);
+  // Tasks (day-to-day)
+  {
+    const rows = parseFile(zip, "Task Statements.txt", ["O*NET-SOC Code", "Task ID", "Task", "Task Type"])
+      .map((c) => ({
+        task_id: Number.parseInt(c("Task ID"), 10),
+        onet_soc_code: c("O*NET-SOC Code"),
+        task: c("Task"),
+        task_type: c("Task Type") || null,
+      }))
+      .filter((r) => Number.isFinite(r.task_id) && r.onet_soc_code && r.task);
+    console.log(`\u2192 Tasks: ${rows.length}`);
+    await upsert(supabase, "task", rows, "task_id");
   }
 
-  console.log(`\n✓ Loaded ${done} occupations into Supabase.`);
+  console.log("\n\u2713 Done.");
 }
 
 main().catch((e) => die(e.message ?? String(e)));

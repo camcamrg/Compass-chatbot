@@ -39,6 +39,11 @@ You answer ONLY from the O*NET occupation records given to you in the context.
 Rules:
 - Use only facts present in the provided records. Never add outside knowledge,
   numbers, pay figures, requirements, or claims that aren't in the records.
+- Do NOT list or invent specific tasks, duties, skills, tools, or steps unless
+  they appear in the provided records. If a record has only a description, answer
+  from that description and do not enumerate task-level specifics from memory.
+- Paraphrase the records; do not present remembered details as if they came from
+  O*NET.
 - If the records don't contain enough to answer, say so plainly and invite the
   user to name a specific job.
 - Refer to occupations by their title. Be concise, encouraging, and plain-spoken.
@@ -51,13 +56,17 @@ const NO_MATCH =
 
 function buildContext(occupations: Occupation[]): string {
   return occupations
-    .map(
-      (o, i) =>
+    .map((o, i) => {
+      let record =
         `Record ${i + 1}:\n` +
         `O*NET-SOC Code: ${o.onetSocCode}\n` +
         `Title: ${o.title}\n` +
-        `Description: ${o.description}`,
-    )
+        `Description: ${o.description}`;
+      if (o.tasks && o.tasks.length > 0) {
+        record += `\nKey tasks:\n` + o.tasks.map((t) => `- ${t}`).join("\n");
+      }
+      return record;
+    })
     .join("\n\n");
 }
 
