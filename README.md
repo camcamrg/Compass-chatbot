@@ -51,6 +51,7 @@ CLAUDE.md       Rules for AI-assisted changes
 ## Documentation
 
 - [Technical architecture](docs/architecture/technical-architecture.md)
+- [Career domain model](docs/architecture/domain-model.md)
 - [Architecture Decision Records](docs/adr/README.md)
 - [Product docs](docs/product)
 

@@ -10,7 +10,8 @@ under [`docs/adr/`](../adr); this document links to them rather than repeating t
 reasoning.
 
 See the product definition in [`docs/product/`](../product): vision (01), scope
-(02), epics & features (03), backlog (04).
+(02), epics & features (03), backlog (04). The concepts and relationships the
+data represents are in the [domain model](domain-model.md).
 
 ---
 
