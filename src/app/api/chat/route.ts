@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { coach } from "@/lib/engine/coach";
-import { searchOccupations } from "@/lib/onet/retrieve";
+import { retrieveForQuery } from "@/lib/onet/retrieve";
 import { chatCompletion } from "@/lib/ai/openrouter";
 
 // Node is the default runtime; the service-role Supabase client and OpenRouter
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
 
   try {
     const result = await coach(message, {
-      retrieve: searchOccupations,
+      retrieve: retrieveForQuery,
       generate: chatCompletion,
     });
     return NextResponse.json(result);

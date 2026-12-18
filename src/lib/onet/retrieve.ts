@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { isFitQuery, interestTypesFromQuery } from "./interest";
 
 /** A skill an occupation requires, with its O*NET ratings. */
 export interface OccupationSkill {
@@ -34,13 +35,38 @@ function toOccupation(r: OccupationRow): Occupation {
 }
 
 /**
- * Find occupations relevant to a free-text query (ADR-0008).
+ * Route a question to the right retrieval strategy and return grounded, enriched
+ * occupations. This is the engine's single retrieval entry point (ADR-0008).
  *
- * Ranks occupations via the `search_occupations` SQL function (migrations 0002
- * and 0004 — relevance-ranked, natural-language), then enriches each with a
- * sample of its tasks (migration 0003). Semantic
- * retrieval is a later improvement; the engine only depends on this function's
- * shape, so that swap won't touch the engine or UI.
+ * - "Fit" questions ("careers for someone who likes X") map the stated interest
+ *   to RIASEC type(s) (see ./interest) and rank occupations by their real O*NET
+ *   interest scores (migration 0006).
+ * - Everything else uses relevance-ranked full-text search (migrations 0002/0004).
+ *
+ * Both paths enrich each occupation with its tasks (0003) and top skills (0005).
+ */
+export async function retrieveForQuery(query: string, limit = 3): Promise<Occupation[]> {
+  const q = query.trim();
+  if (!q) return [];
+
+  if (isFitQuery(q)) {
+    const types = interestTypesFromQuery(q);
+    if (types.length > 0) {
+      try {
+        const occupations = await searchByInterest(types, limit);
+        if (occupations.length > 0) return occupations;
+      } catch (err) {
+        console.warn("[retrieve] interest match skipped:", (err as Error)?.message ?? err);
+      }
+    }
+  }
+
+  return searchOccupations(q, limit);
+}
+
+/**
+ * Relevance-ranked full-text occupation search (ADR-0008), via the
+ * `search_occupations` SQL function (migrations 0002 and 0004).
  */
 export async function searchOccupations(query: string, limit = 3): Promise<Occupation[]> {
   const q = query.trim();
@@ -54,13 +80,31 @@ export async function searchOccupations(query: string, limit = 3): Promise<Occup
   if (error) throw new Error(`occupation search failed: ${error.message}`);
 
   const occupations = ((data as OccupationRow[]) ?? []).map(toOccupation);
-  if (occupations.length > 0) {
-    await Promise.all([
-      attachTasks(supabase, occupations),
-      attachSkills(supabase, occupations),
-    ]);
-  }
+  await enrich(supabase, occupations);
   return occupations;
+}
+
+/**
+ * Rank occupations by alignment with the given RIASEC interest type(s), via the
+ * `occupations_by_interest` SQL function (migration 0006).
+ */
+async function searchByInterest(types: string[], limit: number): Promise<Occupation[]> {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase.rpc("occupations_by_interest", {
+    types,
+    max_results: limit,
+  });
+  if (error) throw new Error(`interest search failed: ${error.message}`);
+
+  const occupations = ((data as OccupationRow[]) ?? []).map(toOccupation);
+  await enrich(supabase, occupations);
+  return occupations;
+}
+
+/** Attach tasks (0003) and top skills (0005) to each occupation, best-effort. */
+async function enrich(supabase: SupabaseClient, occupations: Occupation[]): Promise<void> {
+  if (occupations.length === 0) return;
+  await Promise.all([attachTasks(supabase, occupations), attachSkills(supabase, occupations)]);
 }
 
 /**

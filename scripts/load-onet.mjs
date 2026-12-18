@@ -158,6 +158,22 @@ async function main() {
     await upsert(supabase, "occupation_skill", rows, "onet_soc_code,element_id");
   }
 
+  // Interests (RIASEC occupational-interest scores — OI scale only)
+  {
+    const rows = parseFile(zip, "Career Interest Types.txt", [
+      "O*NET-SOC Code", "Element Name", "Scale ID", "Data Value",
+    ])
+      .filter((c) => c("Scale ID") === "OI")
+      .map((c) => ({
+        onet_soc_code: c("O*NET-SOC Code"),
+        interest_type: c("Element Name"),
+        score: Number.parseFloat(c("Data Value")),
+      }))
+      .filter((r) => r.onet_soc_code && r.interest_type && Number.isFinite(r.score));
+    console.log(`\u2192 Interests: ${rows.length}`);
+    await upsert(supabase, "occupation_interest", rows, "onet_soc_code,interest_type");
+  }
+
   console.log("\n\u2713 Done.");
 }
 
