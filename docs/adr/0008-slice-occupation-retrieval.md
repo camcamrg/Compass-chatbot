@@ -49,7 +49,10 @@ Skills, tasks, and wages are added in later slices once this path is proven.
 - Good: minimal data + infra; real grounded answers; fast to load and demo; the
   retrieval seam (`src/lib/onet`) is established for later tables.
 - Good: retrieval is reproducible and testable (deterministic SQL).
-- Bad / cost: keyword/title search is weak on semantic or synonym queries
+- Full-text matches are relevance-ranked (`ts_rank`, title weighted higher) via
+  the `search_occupations` SQL function (migration 0002), so the best match comes
+  first rather than an arbitrary row.
+- Bad / cost: keyword/title search is still weak on semantic or synonym queries
   ("I like helping people" won't map well). Mitigation: embeddings later
   (option C) — a separate ADR; the engine's retrieval interface is designed so
   that swap doesn't touch the engine or UI.
