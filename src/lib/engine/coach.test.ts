@@ -54,6 +54,29 @@ describe("coach — grounded coaching engine", () => {
     expect(userContent).toContain("Write and test code");
   });
 
+  // Scenario: skills are available
+  //   Given a retrieved occupation with rated skills
+  //   Then the skills (with importance) are included in the grounded context
+  it("includes skills by importance in the context when present", async () => {
+    const withSkills: Occupation = {
+      ...SOFTWARE_DEV,
+      skills: [
+        { name: "Programming", importance: 4.5, level: 5 },
+        { name: "Critical Thinking", importance: 4.0, level: 4 },
+      ],
+    };
+    const retrieve = vi.fn().mockResolvedValue([withSkills]);
+    const generate = vi.fn().mockResolvedValue("ok");
+
+    await coach("what skills does a software developer need?", { retrieve, generate });
+
+    const sentMessages = generate.mock.calls[0][0] as ChatMessage[];
+    const userContent = sentMessages.find((m) => m.role === "user")?.content ?? "";
+    expect(userContent).toContain("Top skills");
+    expect(userContent).toContain("Programming");
+    expect(userContent).toContain("importance 4.5");
+  });
+
   // Scenario: no occupation matches
   //   Given retrieval returns nothing
   //   When the user asks something

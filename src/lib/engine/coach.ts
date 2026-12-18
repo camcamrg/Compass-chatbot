@@ -65,6 +65,13 @@ function buildContext(occupations: Occupation[]): string {
       if (o.tasks && o.tasks.length > 0) {
         record += `\nKey tasks:\n` + o.tasks.map((t) => `- ${t}`).join("\n");
       }
+      if (o.skills && o.skills.length > 0) {
+        record +=
+          `\nTop skills (rated 1-5 by importance):\n` +
+          o.skills
+            .map((s) => `- ${s.name}${s.importance != null ? ` (importance ${s.importance})` : ""}`)
+            .join("\n");
+      }
       return record;
     })
     .join("\n\n");

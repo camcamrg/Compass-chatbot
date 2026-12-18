@@ -120,6 +120,44 @@ async function main() {
     await upsert(supabase, "task", rows, "task_id");
   }
 
+  // Skills (Essential Skills — one row per skill, pivoting the IM/LV scale rows)
+  {
+    const byKey = new Map();
+    const notRelevant = new Set();
+    for (const c of parseFile(zip, "Essential Skills.txt", [
+      "O*NET-SOC Code", "Element ID", "Element Name", "Scale ID", "Data Value",
+      "Recommend Suppress", "Not Relevant",
+    ])) {
+      const soc = c("O*NET-SOC Code");
+      const elementId = c("Element ID");
+      if (!soc || !elementId) continue;
+      if (c("Recommend Suppress") === "Y") continue;
+
+      const key = `${soc}|${elementId}`;
+      if (c("Not Relevant") === "Y") notRelevant.add(key);
+
+      let rec = byKey.get(key);
+      if (!rec) {
+        rec = {
+          onet_soc_code: soc,
+          element_id: elementId,
+          element_name: c("Element Name"),
+          importance: null,
+          level: null,
+        };
+        byKey.set(key, rec);
+      }
+      const value = Number.parseFloat(c("Data Value"));
+      if (c("Scale ID") === "IM") rec.importance = Number.isFinite(value) ? value : null;
+      else if (c("Scale ID") === "LV") rec.level = Number.isFinite(value) ? value : null;
+    }
+    const rows = [...byKey.entries()]
+      .filter(([key, r]) => !notRelevant.has(key) && r.importance !== null)
+      .map(([, r]) => r);
+    console.log(`\u2192 Skills: ${rows.length}`);
+    await upsert(supabase, "occupation_skill", rows, "onet_soc_code,element_id");
+  }
+
   console.log("\n\u2713 Done.");
 }
 
