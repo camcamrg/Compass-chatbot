@@ -30,7 +30,7 @@ export const dark = {
   botBubbleBorder: "#36332E",
   userBubble: "#2A726E", // Muted forest teal
   userBubbleText: "#F4F1EA",
-  ink: "#F4F1EA", // Soft cream
+  ink: "#F3F1E9", // Soft cream (owner-chosen font color)
   muted: "#A39D93", // Warm stone
   accent: "#E08568", // Soft terracotta
   accentSecondary: "#E8B044", // Soft gold

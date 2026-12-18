@@ -101,13 +101,14 @@ export default function HomeScreen() {
 
       <Box sx={{ flex: 1, minHeight: 0, display: "flex" }}>
         <Box
-          sx={(theme) => ({
+          sx={{
             width: 264,
             flexShrink: 0,
-            borderRight: `1px solid ${theme.palette.divider}`,
+            borderRight: 1,
+            borderColor: "divider",
             overflowY: "auto",
             display: { xs: "none", md: "block" },
-          })}
+          }}
         >
           <Sidebar onNewChat={handleNewChat} />
         </Box>
@@ -117,14 +118,15 @@ export default function HomeScreen() {
             <Box sx={{ maxWidth: CONTENT_MAX, mx: "auto", display: "flex", flexDirection: "column", gap: 4 }}>
               <Paper
                 elevation={0}
-                sx={(theme) => ({
+                sx={{
                   p: 2.5,
                   borderRadius: `${radii.bubble}px`,
-                  border: `1px solid ${theme.palette.chat.botBubbleBorder}`,
-                  backgroundColor: theme.palette.chat.botBubble,
+                  border: 1,
+                  borderColor: "chat.botBubbleBorder",
+                  bgcolor: "chat.botBubble",
                   alignSelf: "flex-start",
                   maxWidth: "85%",
-                })}
+                }}
               >
                 <Typography variant="body1">
                   Hi! I&apos;m Compass. Tell me what you&apos;re curious about and I&apos;ll

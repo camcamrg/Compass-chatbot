@@ -13,27 +13,28 @@ export default function TopBar() {
   return (
     <Box
       component="header"
-      sx={(theme) => ({
+      sx={{
         height: 64,
         px: { xs: 2, md: 3 },
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        borderBottom: `1px solid ${theme.palette.divider}`,
-        backgroundColor: theme.palette.background.paper,
-      })}
+        borderBottom: 1,
+        borderColor: "divider",
+        bgcolor: "background.paper",
+      }}
     >
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
         <Box
-          sx={(theme) => ({
+          sx={{
             width: 36,
             height: 36,
             borderRadius: "50%",
             display: "grid",
             placeItems: "center",
-            backgroundColor: theme.palette.text.primary,
-            color: theme.palette.background.paper,
-          })}
+            bgcolor: "text.primary",
+            color: "background.paper",
+          }}
         >
           <ExploreRounded fontSize="small" aria-hidden />
         </Box>
@@ -45,16 +46,17 @@ export default function TopBar() {
       <Box
         role="status"
         aria-label="Status: connected"
-        sx={(theme) => ({
+        sx={{
           display: "flex",
           alignItems: "center",
           gap: 0.75,
           px: 1.25,
           py: 0.5,
           borderRadius: 999,
-          border: `1px solid ${theme.palette.divider}`,
-          backgroundColor: theme.palette.background.paper,
-        })}
+          border: 1,
+          borderColor: "divider",
+          bgcolor: "background.paper",
+        }}
       >
         <Box
           aria-hidden

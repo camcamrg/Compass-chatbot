@@ -34,11 +34,11 @@ export default function Sidebar({ chats = [], onNewChat, onSelectChat }: Sidebar
         startIcon={<AddRounded />}
         onClick={onNewChat}
         fullWidth
-        sx={(theme) => ({
+        sx={{
           justifyContent: "flex-start",
-          borderColor: theme.palette.divider,
-          color: theme.palette.text.primary,
-        })}
+          borderColor: "divider",
+          color: "text.primary",
+        }}
       >
         New Chat
       </Button>

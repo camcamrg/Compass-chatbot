@@ -47,8 +47,13 @@ Department of Labor **O\*NET** data. Read this before changing code.
   pills, key CTAs. Ochre (`secondary`) always uses dark text (white on ochre
   fails contrast). Light-mode terracotta is `#B35437` so white text meets AA
   (4.95:1) — see ADR-0007.
-- In Server Components, reference tokens as CSS-variable strings
-  (`theme.vars.palette.…`); function-form `sx` can't cross the server/client line.
+- **Colors in `sx` must be scheme-aware tokens**, never baked values. Use MUI
+  string tokens (`bgcolor: "background.paper"`, `borderColor: "divider"`,
+  `bgcolor: "chat.botBubble"`) or `theme.vars.palette.*`. **Never** use concrete
+  `theme.palette.*` values in `sx` — with the `media` color scheme those resolve
+  to the default (light) scheme at build time and do NOT switch in dark mode
+  (this caused dark-mode cream text on a white bubble). String tokens also work in
+  Server Components, where function-form `sx` cannot cross the server/client line.
 
 ## Quality bar (for real feature code, not the scaffold)
 

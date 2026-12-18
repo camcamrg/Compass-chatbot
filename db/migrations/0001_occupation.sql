@@ -26,6 +26,16 @@ create index if not exists occupation_search_idx on occupation using gin (search
 create index if not exists occupation_title_trgm_idx
   on occupation using gin (title gin_trgm_ops);
 
--- v1 is login-free and reads only (ADR-0003). The app reads occupation through
--- the server-side service-role client; no row-level user data lives here, so no
--- RLS policy is required for this table in the slice. Revisit when auth is added.
+-- Security: enable Row Level Security so the public (anon) API cannot read or
+-- write this table. The app touches `occupation` only server-side with the
+-- service-role key, which BYPASSES RLS — so this costs the app nothing. No
+-- policies = no anon/public access, which is what we want (presentation never
+-- hits the DB directly — ADR-0003, CLAUDE.md layering). Add policies later only
+-- if a signed-in client ever needs to read this table directly.
+alter table occupation enable row level security;
+
+-- Grant table access to the API roles. The loader and app use the service role;
+-- RLS above still blocks anon/authenticated at the row level (no policy), so this
+-- does not expose the table publicly. (Some projects don't auto-grant, so we are
+-- explicit here to keep this migration reproducible.)
+grant all privileges on table occupation to anon, authenticated, service_role;

@@ -27,16 +27,17 @@ export default function Composer({ value, onChange, onSend, inputRef, busy = fal
   return (
     <Paper
       elevation={0}
-      sx={(theme) => ({
+      sx={{
         display: "flex",
         alignItems: "center",
         gap: 1,
         p: 0.5,
         pl: 2,
         borderRadius: 999,
-        border: `1px solid ${theme.palette.divider}`,
-        backgroundColor: theme.palette.background.paper,
-      })}
+        border: 1,
+        borderColor: "divider",
+        bgcolor: "background.paper",
+      }}
     >
       <InputBase
         inputRef={inputRef}
@@ -51,15 +52,15 @@ export default function Composer({ value, onChange, onSend, inputRef, busy = fal
         aria-label="Send message"
         onClick={onSend}
         disabled={!canSend}
-        sx={(theme) => ({
-          backgroundColor: theme.palette.primary.main,
-          color: theme.palette.primary.contrastText,
-          "&:hover": { backgroundColor: theme.palette.primary.dark },
+        sx={{
+          bgcolor: "primary.main",
+          color: "primary.contrastText",
+          "&:hover": { bgcolor: "primary.dark" },
           "&.Mui-disabled": {
-            backgroundColor: theme.palette.action.disabledBackground,
-            color: theme.palette.action.disabled,
+            bgcolor: "action.disabledBackground",
+            color: "action.disabled",
           },
-        })}
+        }}
       >
         <SendRounded fontSize="small" />
       </IconButton>

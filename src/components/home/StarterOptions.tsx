@@ -28,16 +28,16 @@ export default function StarterOptions({ onChoose }: StarterOptionsProps) {
           >
             <Box
               aria-hidden
-              sx={(theme) => ({
+              sx={{
                 flexShrink: 0,
                 width: 44,
                 height: 44,
                 borderRadius: "50%",
                 display: "grid",
                 placeItems: "center",
-                backgroundColor: theme.palette.action.hover,
-                color: theme.palette.text.primary,
-              })}
+                bgcolor: "action.hover",
+                color: "text.primary",
+              }}
             >
               <Icon />
             </Box>

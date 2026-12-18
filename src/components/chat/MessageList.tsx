@@ -34,14 +34,14 @@ export default function MessageList({
         m.role === "user" ? (
           <Box
             key={m.id}
-            sx={(theme) => ({
+            sx={{
               alignSelf: "flex-end",
               maxWidth: "85%",
               p: 2,
               borderRadius: `${radii.bubble}px`,
-              backgroundColor: theme.palette.chat.userBubble,
-              color: theme.palette.chat.userBubbleText,
-            })}
+              bgcolor: "chat.userBubble",
+              color: "chat.userBubbleText",
+            }}
           >
             <Typography variant="body1" sx={{ whiteSpace: "pre-wrap" }}>
               {m.content}
@@ -51,12 +51,13 @@ export default function MessageList({
           <Box key={m.id} sx={{ alignSelf: "flex-start", maxWidth: "85%" }}>
             <Paper
               elevation={0}
-              sx={(theme) => ({
+              sx={{
                 p: 2,
                 borderRadius: `${radii.bubble}px`,
-                border: `1px solid ${theme.palette.chat.botBubbleBorder}`,
-                backgroundColor: theme.palette.chat.botBubble,
-              })}
+                border: 1,
+                borderColor: "chat.botBubbleBorder",
+                bgcolor: "chat.botBubble",
+              }}
             >
               <Typography variant="body1" sx={{ whiteSpace: "pre-wrap" }}>
                 {m.content}
@@ -87,13 +88,14 @@ export default function MessageList({
       {pending && (
         <Paper
           elevation={0}
-          sx={(theme) => ({
+          sx={{
             alignSelf: "flex-start",
             p: 2,
             borderRadius: `${radii.bubble}px`,
-            border: `1px solid ${theme.palette.chat.botBubbleBorder}`,
-            backgroundColor: theme.palette.chat.botBubble,
-          })}
+            border: 1,
+            borderColor: "chat.botBubbleBorder",
+            bgcolor: "chat.botBubble",
+          }}
         >
           <Typography variant="body2" color="text.secondary">
             Thinking…
