@@ -3,11 +3,20 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { isFitQuery, interestTypesFromQuery } from "./interest";
 
-/** A skill an occupation requires, with its O*NET ratings. */
+/** A rated O*NET descriptor (skill or knowledge area) with its ratings. */
 export interface OccupationSkill {
   name: string;
   importance: number | null; // IM scale, 1-5
   level: number | null; // LV scale, 0-7
+}
+
+/** The typical preparation (education/experience/training) for an occupation. */
+export interface JobZone {
+  zone: number; // 1-5
+  name: string;
+  education: string | null;
+  experience: string | null;
+  training: string | null;
 }
 
 /** A grounded O*NET occupation record. */
@@ -19,6 +28,10 @@ export interface Occupation {
   tasks?: string[];
   /** Top skills by importance, when the occupation_skill table is loaded. */
   skills?: OccupationSkill[];
+  /** Top knowledge areas by importance, when the occupation_knowledge table is loaded. */
+  knowledge?: OccupationSkill[];
+  /** Typical preparation, when the job-zone tables are loaded. */
+  jobZone?: JobZone;
 }
 
 interface OccupationRow {
@@ -29,6 +42,7 @@ interface OccupationRow {
 
 const TASKS_PER_OCCUPATION = 8;
 const SKILLS_PER_OCCUPATION = 8;
+const KNOWLEDGE_PER_OCCUPATION = 6;
 
 function toOccupation(r: OccupationRow): Occupation {
   return { onetSocCode: r.onet_soc_code, title: r.title, description: r.description };
@@ -104,7 +118,12 @@ async function searchByInterest(types: string[], limit: number): Promise<Occupat
 /** Attach tasks (0003) and top skills (0005) to each occupation, best-effort. */
 async function enrich(supabase: SupabaseClient, occupations: Occupation[]): Promise<void> {
   if (occupations.length === 0) return;
-  await Promise.all([attachTasks(supabase, occupations), attachSkills(supabase, occupations)]);
+  await Promise.all([
+    attachTasks(supabase, occupations),
+    attachSkills(supabase, occupations),
+    attachKnowledge(supabase, occupations),
+    attachJobZone(supabase, occupations),
+  ]);
 }
 
 /**
@@ -165,5 +184,75 @@ async function attachSkills(supabase: SupabaseClient, occupations: Occupation[])
     for (const o of occupations) o.skills = byCode.get(o.onetSocCode) ?? [];
   } catch (err) {
     console.warn("[retrieve] skill enrichment skipped:", (err as Error)?.message ?? err);
+  }
+}
+
+/** Attach each occupation's top knowledge areas by importance (migration 0007). */
+async function attachKnowledge(supabase: SupabaseClient, occupations: Occupation[]): Promise<void> {
+  try {
+    const codes = occupations.map((o) => o.onetSocCode);
+    const { data, error } = await supabase
+      .from("occupation_knowledge")
+      .select("onet_soc_code, element_name, importance, level")
+      .in("onet_soc_code", codes)
+      .order("importance", { ascending: false });
+    if (error) throw error;
+
+    const byCode = new Map<string, OccupationSkill[]>();
+    for (const row of (data ?? []) as {
+      onet_soc_code: string;
+      element_name: string;
+      importance: number | null;
+      level: number | null;
+    }[]) {
+      const list = byCode.get(row.onet_soc_code) ?? [];
+      if (list.length < KNOWLEDGE_PER_OCCUPATION) {
+        list.push({ name: row.element_name, importance: row.importance, level: row.level });
+      }
+      byCode.set(row.onet_soc_code, list);
+    }
+    for (const o of occupations) o.knowledge = byCode.get(o.onetSocCode) ?? [];
+  } catch (err) {
+    console.warn("[retrieve] knowledge enrichment skipped:", (err as Error)?.message ?? err);
+  }
+}
+
+/** Attach each occupation's typical preparation (Job Zone, migration 0008). */
+async function attachJobZone(supabase: SupabaseClient, occupations: Occupation[]): Promise<void> {
+  try {
+    const codes = occupations.map((o) => o.onetSocCode);
+    const [zones, refs] = await Promise.all([
+      supabase.from("occupation_job_zone").select("onet_soc_code, job_zone").in("onet_soc_code", codes),
+      supabase.from("job_zone_reference").select("job_zone, name, education, experience, job_training"),
+    ]);
+    if (zones.error) throw zones.error;
+    if (refs.error) throw refs.error;
+
+    const refByZone = new Map<number, JobZone>();
+    for (const r of (refs.data ?? []) as {
+      job_zone: number;
+      name: string;
+      education: string | null;
+      experience: string | null;
+      job_training: string | null;
+    }[]) {
+      refByZone.set(r.job_zone, {
+        zone: r.job_zone,
+        name: r.name,
+        education: r.education,
+        experience: r.experience,
+        training: r.job_training,
+      });
+    }
+    const zoneByCode = new Map<string, number>();
+    for (const z of (zones.data ?? []) as { onet_soc_code: string; job_zone: number }[]) {
+      zoneByCode.set(z.onet_soc_code, z.job_zone);
+    }
+    for (const o of occupations) {
+      const zone = zoneByCode.get(o.onetSocCode);
+      if (zone !== undefined) o.jobZone = refByZone.get(zone);
+    }
+  } catch (err) {
+    console.warn("[retrieve] job-zone enrichment skipped:", (err as Error)?.message ?? err);
   }
 }

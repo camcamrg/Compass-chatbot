@@ -72,6 +72,20 @@ function buildContext(occupations: Occupation[]): string {
             .map((s) => `- ${s.name}${s.importance != null ? ` (importance ${s.importance})` : ""}`)
             .join("\n");
       }
+      if (o.knowledge && o.knowledge.length > 0) {
+        record +=
+          `\nTop knowledge areas (rated 1-5 by importance):\n` +
+          o.knowledge
+            .map((k) => `- ${k.name}${k.importance != null ? ` (importance ${k.importance})` : ""}`)
+            .join("\n");
+      }
+      if (o.jobZone) {
+        const z = o.jobZone;
+        record += `\nTypical preparation — ${z.name} (Job Zone ${z.zone}).`;
+        if (z.education) record += ` Education: ${z.education}`;
+        if (z.experience) record += ` Experience: ${z.experience}`;
+        if (z.training) record += ` Training: ${z.training}`;
+      }
       return record;
     })
     .join("\n\n");

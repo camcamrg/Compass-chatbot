@@ -174,6 +174,67 @@ async function main() {
     await upsert(supabase, "occupation_interest", rows, "onet_soc_code,interest_type");
   }
 
+  // Knowledge (importance-ranked, pivot IM/LV — same shape as skills)
+  {
+    const byKey = new Map();
+    const notRelevant = new Set();
+    for (const c of parseFile(zip, "Knowledge.txt", [
+      "O*NET-SOC Code", "Element ID", "Element Name", "Scale ID", "Data Value",
+      "Recommend Suppress", "Not Relevant",
+    ])) {
+      const soc = c("O*NET-SOC Code");
+      const elementId = c("Element ID");
+      if (!soc || !elementId) continue;
+      if (c("Recommend Suppress") === "Y") continue;
+
+      const key = `${soc}|${elementId}`;
+      if (c("Not Relevant") === "Y") notRelevant.add(key);
+
+      let rec = byKey.get(key);
+      if (!rec) {
+        rec = { onet_soc_code: soc, element_id: elementId, element_name: c("Element Name"), importance: null, level: null };
+        byKey.set(key, rec);
+      }
+      const value = Number.parseFloat(c("Data Value"));
+      if (c("Scale ID") === "IM") rec.importance = Number.isFinite(value) ? value : null;
+      else if (c("Scale ID") === "LV") rec.level = Number.isFinite(value) ? value : null;
+    }
+    const rows = [...byKey.entries()]
+      .filter(([key, r]) => !notRelevant.has(key) && r.importance !== null)
+      .map(([, r]) => r);
+    console.log(`\u2192 Knowledge: ${rows.length}`);
+    await upsert(supabase, "occupation_knowledge", rows, "onet_soc_code,element_id");
+  }
+
+  // Job Zone reference (5 rows) — must load before occupation_job_zone (FK)
+  {
+    const rows = parseFile(zip, "Job Zone Reference.txt", [
+      "Job Zone", "Name", "Experience", "Education", "Job Training",
+    ])
+      .map((c) => ({
+        job_zone: Number.parseInt(c("Job Zone"), 10),
+        name: c("Name"),
+        experience: c("Experience") || null,
+        education: c("Education") || null,
+        job_training: c("Job Training") || null,
+      }))
+      .filter((r) => Number.isFinite(r.job_zone) && r.name);
+    console.log(`\u2192 Job zone reference: ${rows.length}`);
+    await upsert(supabase, "job_zone_reference", rows, "job_zone");
+  }
+
+  // Occupation -> Job Zone
+  {
+    const rows = parseFile(zip, "Job Zones.txt", ["O*NET-SOC Code", "Job Zone"])
+      .map((c) => ({
+        onet_soc_code: c("O*NET-SOC Code"),
+        job_zone: Number.parseInt(c("Job Zone"), 10),
+      }))
+      .filter((r) => r.onet_soc_code && Number.isFinite(r.job_zone));
+    console.log(`\u2192 Job zones: ${rows.length}`);
+    await upsert(supabase, "occupation_job_zone", rows, "onet_soc_code");
+  }
+
   console.log("\n\u2713 Done.");
 }
 

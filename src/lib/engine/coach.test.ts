@@ -77,6 +77,33 @@ describe("coach — grounded coaching engine", () => {
     expect(userContent).toContain("importance 4.5");
   });
 
+  // Scenario: knowledge + education (job zone) are available
+  it("includes knowledge and typical preparation when present", async () => {
+    const enriched: Occupation = {
+      ...SOFTWARE_DEV,
+      knowledge: [{ name: "Computers and Electronics", importance: 4.8, level: 6 }],
+      jobZone: {
+        zone: 4,
+        name: "Job Zone Four: Considerable Preparation Needed",
+        education: "Most require a bachelor's degree.",
+        experience: "A considerable amount of work-related experience.",
+        training: "Several years.",
+      },
+    };
+    const retrieve = vi.fn().mockResolvedValue([enriched]);
+    const generate = vi.fn().mockResolvedValue("ok");
+
+    await coach("what knowledge and education does a software developer need?", { retrieve, generate });
+
+    const sentMessages = generate.mock.calls[0][0] as ChatMessage[];
+    const userContent = sentMessages.find((m) => m.role === "user")?.content ?? "";
+    expect(userContent).toContain("Top knowledge areas");
+    expect(userContent).toContain("Computers and Electronics");
+    expect(userContent).toContain("Typical preparation");
+    expect(userContent).toContain("Job Zone 4");
+    expect(userContent).toContain("bachelor's degree");
+  });
+
   // Scenario: no occupation matches
   //   Given retrieval returns nothing
   //   When the user asks something
