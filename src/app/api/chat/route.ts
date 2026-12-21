@@ -2,14 +2,14 @@ import { NextResponse } from "next/server";
 import { coach } from "@/lib/engine/coach";
 import { retrieveForQuery } from "@/lib/onet/retrieve";
 import { chatCompletion } from "@/lib/ai/openrouter";
+import { parseChatRequest } from "@/lib/chat/validate";
 
 // Node is the default runtime; the service-role Supabase client and OpenRouter
 // call run server-side here. (Route segment `runtime` config is incompatible
 // with cacheComponents, so it is intentionally omitted.)
-const MAX_MESSAGE_LEN = 2000;
 
 /**
- * POST /api/chat — one grounded, cited coaching turn (vertical slice).
+ * POST /api/chat — one grounded, cited coaching turn (ADR-0002).
  * Body: { message: string }. Returns { answer, citations, grounded }.
  *
  * Secrets stay server-side (ADR-0004): this handler calls the service-role
@@ -23,23 +23,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const message =
-    typeof body === "object" && body !== null && "message" in body
-      ? (body as { message: unknown }).message
-      : undefined;
-
-  if (typeof message !== "string" || message.trim() === "") {
-    return NextResponse.json({ error: "A non-empty `message` is required." }, { status: 400 });
-  }
-  if (message.length > MAX_MESSAGE_LEN) {
-    return NextResponse.json(
-      { error: `Message too long (max ${MAX_MESSAGE_LEN} characters).` },
-      { status: 400 },
-    );
+  const parsed = parseChatRequest(body);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: parsed.status });
   }
 
   try {
-    const result = await coach(message, {
+    const result = await coach(parsed.message, {
       retrieve: retrieveForQuery,
       generate: chatCompletion,
     });

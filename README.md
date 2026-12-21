@@ -32,7 +32,8 @@ npm run dev                  # http://localhost:3000
 ```
 
 `npm run build` produces a production build and typechecks; `npm run lint` runs
-ESLint.
+ESLint; `npm test` runs the Vitest suite. Behavioral scenarios (Gherkin) live in
+[`features/`](features/INDEX.md).
 
 ## Project structure
 
@@ -54,6 +55,7 @@ CLAUDE.md       Rules for AI-assisted changes
 - [Career domain model](docs/architecture/domain-model.md)
 - [Architecture Decision Records](docs/adr/README.md)
 - [Product docs](docs/product)
+- [BDD scenarios & test coverage](features/INDEX.md)
 
 ## Attribution
 

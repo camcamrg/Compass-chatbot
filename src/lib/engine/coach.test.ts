@@ -132,4 +132,35 @@ describe("coach — grounded coaching engine", () => {
     expect(retrieve).not.toHaveBeenCalled();
     expect(generate).not.toHaveBeenCalled();
   });
+
+  // Scenario: several occupations are grounded on
+  //   Then every one is cited
+  it("cites every occupation it grounded on", async () => {
+    const occs: Occupation[] = [
+      SOFTWARE_DEV,
+      { onetSocCode: "15-1253.00", title: "Software QA Analysts", description: "Test software." },
+    ];
+    const retrieve = vi.fn().mockResolvedValue(occs);
+    const generate = vi.fn().mockResolvedValue("ok");
+
+    const result = await coach("software roles", { retrieve, generate });
+
+    expect(result.citations).toEqual([
+      { onetSocCode: "15-1252.00", title: "Software Developers" },
+      { onetSocCode: "15-1253.00", title: "Software QA Analysts" },
+    ]);
+  });
+
+  // Scenario: the grounding rule is always sent to the model
+  it("sends the no-outside-knowledge rule to the model", async () => {
+    const retrieve = vi.fn().mockResolvedValue([SOFTWARE_DEV]);
+    const generate = vi.fn().mockResolvedValue("ok");
+
+    await coach("what does a software developer do?", { retrieve, generate });
+
+    const sentMessages = generate.mock.calls[0][0] as ChatMessage[];
+    const system = sentMessages.find((m) => m.role === "system")?.content ?? "";
+    expect(system).toMatch(/only facts present in the provided records/i);
+    expect(system).toMatch(/never add outside knowledge/i);
+  });
 });
