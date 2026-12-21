@@ -19,8 +19,16 @@ export async function GET(req: Request) {
   };
   const model = process.env.OPENROUTER_MODEL?.trim() || "(default: openai/gpt-4o-mini)";
 
+  // Which Supabase project is this deployment actually using? (public, non-secret)
+  let supabaseRef: string | null = null;
+  try {
+    supabaseRef = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").host.split(".")[0];
+  } catch {
+    supabaseRef = null;
+  }
+
   if (new URL(req.url).searchParams.get("probe") !== "1") {
-    return NextResponse.json({ ok: true, env, model });
+    return NextResponse.json({ ok: true, env, model, supabaseRef });
   }
 
   const probe: Record<string, string> = {
@@ -69,5 +77,5 @@ export async function GET(req: Request) {
     probe.openrouter = `ERROR: ${(err as Error)?.message ?? err}`;
   }
 
-  return NextResponse.json({ ok: true, env, model, probe });
+  return NextResponse.json({ ok: true, env, model, supabaseRef, probe });
 }
