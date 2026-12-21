@@ -18,5 +18,6 @@ two), Decision Outcome with consequences (including the costs), and Confirmation
 | [0006](0006-onet-attribution-cc-by.md) | Ship O\*NET CC BY 4.0 attribution in-product | Accepted |
 | [0007](0007-design-system-theming.md) | Design system in the MUI theme (light + dark via CSS variables) | Accepted |
 | [0008](0008-slice-occupation-retrieval.md) | First slice — "Explore a career" via Postgres text search | Accepted |
+| [0009](0009-wages-from-bls-oews.md) | Wage data from BLS OEWS, joined by SOC | Accepted |
 
 New records: copy [`0000-template.md`](0000-template.md) and take the next number.

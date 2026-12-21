@@ -104,6 +104,23 @@ describe("coach — grounded coaching engine", () => {
     expect(userContent).toContain("bachelor's degree");
   });
 
+  // Scenario: BLS wages are available
+  it("includes BLS wages when present", async () => {
+    const withWage: Occupation = {
+      ...SOFTWARE_DEV,
+      wage: { annualMedian: 132270, annualMean: 138110, hourlyMedian: 63.59, hourlyMean: 66.4 },
+    };
+    const retrieve = vi.fn().mockResolvedValue([withWage]);
+    const generate = vi.fn().mockResolvedValue("ok");
+
+    await coach("what does a software developer earn?", { retrieve, generate });
+
+    const sentMessages = generate.mock.calls[0][0] as ChatMessage[];
+    const userContent = sentMessages.find((m) => m.role === "user")?.content ?? "";
+    expect(userContent).toContain("BLS OEWS");
+    expect(userContent).toContain("$132,270");
+  });
+
   // Scenario: no occupation matches
   //   Given retrieval returns nothing
   //   When the user asks something

@@ -161,7 +161,7 @@ export default function HomeScreen() {
                   O*NET
                 </Link>{" "}
                 data by the U.S. Department of Labor (USDOL/ETA), used under CC BY 4.0. O*NET® is a
-                trademark of USDOL/ETA.
+                trademark of USDOL/ETA. Wage data from the U.S. Bureau of Labor Statistics (OEWS).
               </Typography>
             </Box>
           </Box>

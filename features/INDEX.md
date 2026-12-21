@@ -42,6 +42,8 @@ single source of truth for the contract.
 | The answer adds no details beyond the provided records | adverse | reliability | critical | automated (prompt rule) + integration |
 | An empty message produces a gentle prompt | empty-overflow | functional | medium | automated — `coach.test.ts` |
 | Every grounded answer carries its citations | happy | functional | high | automated — `coach.test.ts` |
+| Pay questions use loaded BLS wages, not invented figures | happy | functional | high | automated — `coach.test.ts` |
+| Pay questions degrade honestly when wages are not loaded | empty-overflow | reliability | medium | automated (best-effort attach) + integration |
 
 ### features/chat/retrieval.feature — domain: chat
 
@@ -82,7 +84,7 @@ single source of truth for the contract.
 
 ## Evidence ledger
 
-- "Automated scenarios pass" — `observed`: `npm test` → 26 tests passing across
+- "Automated scenarios pass" — `observed`: `npm test` → 27 tests passing across
   `coach.test.ts`, `interest.test.ts`, `validate.test.ts`. Re-run: `npm test`.
 - "Integration scenarios behave as specified" — `observed`: confirmed by querying
   the running app (local dev and the deployed URL) during development; **not**
@@ -90,5 +92,7 @@ single source of truth for the contract.
 - "Input is not a SQL-injection vector" — `inferred` from code: queries use
   Supabase RPC/`.from()` parameters and the ranked-search function takes the
   query as a bound parameter (never string-concatenated). Not pen-tested.
-- Limitation: the matrix covers the behaviors shipped to date; wage/outlook is out
-  of scope (not in O*NET), so no scenarios exist for it.
+- Limitation: the matrix covers the behaviors shipped to date. Wages now come from
+  BLS OEWS (ADR-0009), joined by SOC code; employment outlook is still out of scope.
+  Wage scenarios are `observed` in the engine test; the live "compare pay" path is
+  `not-assessed` as a gate until the BLS file is loaded and queried against the app.

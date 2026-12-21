@@ -63,3 +63,7 @@ This application incorporates information from O\*NET 31.1 Database by the U.S.
 Department of Labor, Employment and Training Administration (USDOL/ETA), used
 under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license.
 O\*NET® is a trademark of USDOL/ETA.
+
+Wage and employment figures are from the U.S. Bureau of Labor Statistics,
+Occupational Employment and Wage Statistics (OEWS) — public-domain U.S.
+government data (see [ADR-0009](docs/adr/0009-wages-from-bls-oews.md)).

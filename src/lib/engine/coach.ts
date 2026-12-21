@@ -86,6 +86,17 @@ function buildContext(occupations: Occupation[]): string {
         if (z.experience) record += ` Experience: ${z.experience}`;
         if (z.training) record += ` Training: ${z.training}`;
       }
+      if (o.wage) {
+        const w = o.wage;
+        const dollars = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
+        const parts: string[] = [];
+        if (w.annualMedian != null) parts.push(`median annual ${dollars(w.annualMedian)}`);
+        if (w.annualMean != null) parts.push(`mean annual ${dollars(w.annualMean)}`);
+        if (w.hourlyMedian != null) parts.push(`median hourly $${w.hourlyMedian}`);
+        if (parts.length > 0) {
+          record += `\nU.S. wages (BLS OEWS): ${parts.join("; ")}.`;
+        }
+      }
       return record;
     })
     .join("\n\n");

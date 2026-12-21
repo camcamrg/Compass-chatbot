@@ -43,3 +43,17 @@ Feature: Grounded, cited career answers (Closed RAG)
   Scenario: Every grounded answer carries its citations
     When a visitor asks about any matched occupation
     Then the response includes the O*NET-SOC code and title of each occupation used
+
+  @audience:anonymous @usecase:compare-pay @category:happy @quality:functional @severity:high
+  Scenario: Pay questions use loaded BLS wages, not invented figures
+    Given an occupation record that carries BLS OEWS wage figures
+    When a visitor asks what that occupation earns
+    Then the context passed to the model includes the BLS OEWS wage figures
+    And no pay figure is produced that is absent from the records
+
+  @audience:anonymous @usecase:compare-pay-missing @category:empty-overflow @quality:reliability @severity:medium
+  Scenario: Pay questions degrade honestly when wages are not loaded
+    Given an occupation record with no wage figures
+    When a visitor asks what that occupation earns
+    Then the answer invents no salary
+    And it still answers from the O*NET records it does have

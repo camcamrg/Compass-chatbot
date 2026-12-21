@@ -19,6 +19,14 @@ export interface JobZone {
   training: string | null;
 }
 
+/** Wage figures (BLS OEWS, ADR-0009). Nulls where BLS suppressed/top-coded. */
+export interface Wage {
+  annualMedian: number | null;
+  annualMean: number | null;
+  hourlyMedian: number | null;
+  hourlyMean: number | null;
+}
+
 /** A grounded O*NET occupation record. */
 export interface Occupation {
   onetSocCode: string;
@@ -32,6 +40,8 @@ export interface Occupation {
   knowledge?: OccupationSkill[];
   /** Typical preparation, when the job-zone tables are loaded. */
   jobZone?: JobZone;
+  /** BLS wage figures, when the occupation_wage table is loaded. */
+  wage?: Wage;
 }
 
 interface OccupationRow {
@@ -123,6 +133,7 @@ async function enrich(supabase: SupabaseClient, occupations: Occupation[]): Prom
     attachSkills(supabase, occupations),
     attachKnowledge(supabase, occupations),
     attachJobZone(supabase, occupations),
+    attachWages(supabase, occupations),
   ]);
 }
 
@@ -254,5 +265,39 @@ async function attachJobZone(supabase: SupabaseClient, occupations: Occupation[]
     }
   } catch (err) {
     console.warn("[retrieve] job-zone enrichment skipped:", (err as Error)?.message ?? err);
+  }
+}
+
+/** Attach each occupation's BLS wage figures (migration 0009). */
+async function attachWages(supabase: SupabaseClient, occupations: Occupation[]): Promise<void> {
+  try {
+    const codes = occupations.map((o) => o.onetSocCode);
+    const { data, error } = await supabase
+      .from("occupation_wage")
+      .select("onet_soc_code, annual_median, annual_mean, hourly_median, hourly_mean")
+      .in("onet_soc_code", codes);
+    if (error) throw error;
+
+    const byCode = new Map<string, Wage>();
+    for (const row of (data ?? []) as {
+      onet_soc_code: string;
+      annual_median: number | null;
+      annual_mean: number | null;
+      hourly_median: number | null;
+      hourly_mean: number | null;
+    }[]) {
+      byCode.set(row.onet_soc_code, {
+        annualMedian: row.annual_median,
+        annualMean: row.annual_mean,
+        hourlyMedian: row.hourly_median,
+        hourlyMean: row.hourly_mean,
+      });
+    }
+    for (const o of occupations) {
+      const w = byCode.get(o.onetSocCode);
+      if (w) o.wage = w;
+    }
+  } catch (err) {
+    console.warn("[retrieve] wage enrichment skipped:", (err as Error)?.message ?? err);
   }
 }

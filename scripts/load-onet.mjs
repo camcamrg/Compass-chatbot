@@ -11,6 +11,7 @@
 // Source: O*NET 31.1 Database, USDOL/ETA, CC BY 4.0 (see ADR-0006).
 
 import AdmZip from "adm-zip";
+import ExcelJS from "exceljs";
 import { createClient } from "@supabase/supabase-js";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -18,6 +19,9 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const DB_URL =
   process.env.ONET_DB_URL?.trim() ||
   "https://www.onetcenter.org/dl_files/database/db_31_1_text.zip";
+
+// Optional path to the BLS OEWS national .xlsx (ADR-0009) for wages.
+const BLS_FILE = process.env.BLS_OEWS_FILE?.trim();
 
 const BATCH = 500;
 
@@ -92,6 +96,7 @@ async function main() {
 
   const zip = new AdmZip(buf);
   const supabase = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  let occupationCodes = [];
 
   // Occupations
   {
@@ -104,6 +109,7 @@ async function main() {
       .filter((r) => r.onet_soc_code && r.title);
     console.log(`\u2192 Occupations: ${rows.length}`);
     await upsert(supabase, "occupation", rows, "onet_soc_code");
+    occupationCodes = rows.map((r) => r.onet_soc_code);
   }
 
   // Tasks (day-to-day)
@@ -233,6 +239,69 @@ async function main() {
       .filter((r) => r.onet_soc_code && Number.isFinite(r.job_zone));
     console.log(`\u2192 Job zones: ${rows.length}`);
     await upsert(supabase, "occupation_job_zone", rows, "onet_soc_code");
+  }
+
+  // Wages (BLS OEWS) — optional; needs the national .xlsx (ADR-0009). Joined to
+  // occupations by SOC code (first 7 chars of the O*NET-SOC code).
+  if (!BLS_FILE) {
+    console.log(
+      "\u2192 Wages: skipped (set BLS_OEWS_FILE to the BLS OEWS national .xlsx to load wages)",
+    );
+  } else {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.readFile(BLS_FILE);
+    const ws = wb.worksheets[0];
+    if (!ws) die(`BLS file ${BLS_FILE} has no worksheet.`);
+
+    // Find the header row (scan the first few rows for OCC_CODE), map columns.
+    let headerIdx = 0;
+    let col = {};
+    for (let i = 1; i <= 5; i += 1) {
+      const map = {};
+      ws.getRow(i).values.forEach((v, idx) => {
+        if (typeof v === "string") map[v.trim().toUpperCase()] = idx;
+      });
+      if (map.OCC_CODE) {
+        headerIdx = i;
+        col = map;
+        break;
+      }
+    }
+    if (!headerIdx) die(`BLS file ${BLS_FILE}: could not find an OCC_CODE header row.`);
+    const need = ["OCC_CODE", "O_GROUP", "A_MEDIAN", "A_MEAN", "H_MEDIAN", "H_MEAN"];
+    const missingCols = need.filter((n) => !col[n]);
+    if (missingCols.length) die(`BLS file missing column(s): ${missingCols.join(", ")}.`);
+
+    const num = (v) => {
+      if (typeof v === "number") return Number.isFinite(v) ? v : null;
+      const n = Number.parseFloat(String(v ?? "").replace(/,/g, ""));
+      return Number.isFinite(n) ? n : null;
+    };
+    const cell = (row, name) => row.getCell(col[name]).value;
+
+    const socToWage = new Map();
+    ws.eachRow((row, idx) => {
+      if (idx <= headerIdx) return;
+      if (String(cell(row, "O_GROUP") ?? "").toLowerCase() !== "detailed") return;
+      const occ = String(cell(row, "OCC_CODE") ?? "").trim();
+      if (!occ) return;
+      socToWage.set(occ, {
+        annual_median: num(cell(row, "A_MEDIAN")),
+        annual_mean: num(cell(row, "A_MEAN")),
+        hourly_median: num(cell(row, "H_MEDIAN")),
+        hourly_mean: num(cell(row, "H_MEAN")),
+      });
+    });
+
+    const rows = occupationCodes
+      .map((code) => {
+        const soc = code.slice(0, 7);
+        const w = socToWage.get(soc);
+        return w ? { onet_soc_code: code, soc_code: soc, ...w } : null;
+      })
+      .filter(Boolean);
+    console.log(`\u2192 Wages: ${rows.length} occupations (from ${socToWage.size} SOC wage rows)`);
+    await upsert(supabase, "occupation_wage", rows, "onet_soc_code");
   }
 
   console.log("\n\u2713 Done.");
