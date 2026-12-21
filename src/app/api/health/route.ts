@@ -23,8 +23,10 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, env, model });
   }
 
-  const probe: { supabase: string; openrouter: string } = {
+  const probe: Record<string, string> = {
     supabase: "not run",
+    search_occupations: "not run",
+    retrieveForQuery: "not run",
     openrouter: "not run",
   };
 
@@ -36,6 +38,27 @@ export async function GET(req: Request) {
     probe.supabase = error ? `ERROR: ${error.message}` : `ok (${count ?? "?"} occupations)`;
   } catch (err) {
     probe.supabase = `ERROR: ${(err as Error)?.message ?? err}`;
+  }
+
+  try {
+    const { getSupabaseAdmin } = await import("@/lib/supabase/server");
+    const { data, error } = await getSupabaseAdmin().rpc("search_occupations", {
+      query: "registered nurse",
+      max_results: 2,
+    });
+    probe.search_occupations = error
+      ? `ERROR: ${error.message}`
+      : `ok (${(data as unknown[])?.length ?? 0} rows)`;
+  } catch (err) {
+    probe.search_occupations = `ERROR: ${(err as Error)?.message ?? err}`;
+  }
+
+  try {
+    const { retrieveForQuery } = await import("@/lib/onet/retrieve");
+    const occ = await retrieveForQuery("registered nurse", 2);
+    probe.retrieveForQuery = `ok (${occ.length} occupations, first: ${occ[0]?.title ?? "none"})`;
+  } catch (err) {
+    probe.retrieveForQuery = `ERROR: ${(err as Error)?.message ?? err}`;
   }
 
   try {
