@@ -79,3 +79,40 @@ O\*NET® is a trademark of USDOL/ETA.
 Wage and employment figures are from the U.S. Bureau of Labor Statistics,
 Occupational Employment and Wage Statistics (OEWS) — public-domain U.S.
 government data (see [ADR-0009](docs/adr/0009-wages-from-bls-oews.md)).
+
+## What I Did
+
+I created an AI chatbot for job seekers that uses the Department of Labour ONET
+dataset as a closed RAG system. I chose GPT-4o-mini as the OpenAI model because it
+works well at adhering to a closed RAG by answering strictly from provided sources.
+I designed it to have a "warm coach" look using terracotta and ochre along with
+Plus Jakarta Sans and Lexend and starting suggestions instead of a blank screen.
+The core is a grounded pipeline that retrieves matching records from the database,
+then feeds only those to the language model and returns with a cited answer or
+honestly tells you when there's no match.
+
+The data layers were built one at a time following the pattern load into supabase,
+retrieve, cite:
+
+- Occupations — titles & descriptions
+- Tasks — day-to-day work
+- Skills and Knowledge
+- Interests (RIASEC) — makes "what fits me?" questions match careers by interests,
+  not just keywords
+- Education / Job Zones — schooling and preparation needed
+- Wages — since ONET doesn't have pay data had to get it from BLS Occupational
+  Employment and Wage Statistics (OEWS)
+
+## What I Learned
+
+I learned a bit about different AI models when trying to find the right one. I had
+Claude try the chatbot with a few different models to see how they worked, the main
+problem I found with the free ones were that they either had a use limit and were
+constantly in use and wouldn't work or they had a slower speed and took far too long
+to answer to be useful.
+
+Another very useful thing was that without having the "Interests" layer if someone
+said they liked research and science, the response they would get would be jobs that
+matched "research" and "science" exactly instead of science based jobs that included
+research, in other words you have to give the nuance for the chatbot to truly be
+useful.
